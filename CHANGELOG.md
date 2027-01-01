@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Unreleased]
+
+### Added
+- LED colour theme per layer. The chosen effect, speed and brightness are kept, and rainbow effects are narrowed to shades of the layer's colour. Edit `layer_themes` in `frogger_rgb_via/keymap.c` to change the colours.
+- Blues cat on the left display, showing the active layer, held or locked state, modifiers, Caps Lock and typing speed.
+- Default VIA macros, restored whenever VIA resets its storage.
+
+### Changed
+- The default `frogger_rgb_via` keymap now matches `via-keymaps/lily58.frogger.layout.json`.
+- The display turns off after 60 seconds idle instead of 30.
+- The right display shows the standard Mechboards speed and RGB screen.
+
+### Fixed
+- Layer 3 could be locked but not left. Its exit key was `TG(0)`, which only toggles layer 0, and is now `TO(0)`.
+
 ## [1.0.1] - 2025-01-27
 
 ### Added

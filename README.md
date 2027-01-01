@@ -5,16 +5,16 @@ A clean, standalone QMK firmware project for the Lily58 split keyboard with cust
 ## Features
 
 - **Custom Lily58 Pro Variant**: Enhanced lily58 configuration with full RGB matrix support
-- **5-Layer Layout**: QWERTY base layer plus 4 additional layers for functions, navigation, RGB control, and utilities
+- **7-Layer Layout**: One-handed Frogger letters, symbols, numbers and media, with a spare layer
 - **RP2040 Support**: Optimized for RP2040-based controllers with UF2 drag-and-drop flashing
 - **VIA Compatible**: frogger_rgb_via keymap supports real-time key remapping via VIA software
 - **RGB Matrix**: 74 RGB LEDs with customizable animations and effects
-- **OLED Support**: Available in keymaps (when enabled)
+- **OLED Support**: A blues cat shows the active layer, modifiers and typing speed
 - **Encoder Support**: Rotary encoder functionality built-in
 
 ## Available Keymaps
 
-- **`frogger_rgb_via`**: VIA-compatible 5-layer keymap with RGB matrix support (default)
+- **`frogger_rgb_via`**: VIA-compatible 7-layer keymap with RGB matrix support (default)
 - **`default`**: Standard QMK keymap for basic functionality
 
 ## Quick Start
@@ -99,23 +99,35 @@ The project uses a clean separation between your custom firmware and the QMK sou
 
 ## Layer Layout (frogger_rgb_via)
 
-### Layer 0 (Base - QWERTY)
-Standard QWERTY layout with modifier keys optimized for split keyboard use.
+The built-in keymap and macros match `via-keymaps/lily58.frogger.layout.json`. The left half carries everything for one-handed use:
 
-### Layer 1 (Functions)
-Function keys (F1-F12) and special characters (!@#$%^&*()).
+| Layer | Name on the display | What it holds | Key |
+|-------|---------------------|---------------|-----|
+| 0 | ABC | Letters | |
+| 1 | XYZ | The other letters | Hold Space |
+| 2 | SYM | Symbols and page keys | TT(2) |
+| 3 | SY+ | The other symbols | TT(3) |
+| 4 | NUM | Number pad and arrows | TT(4) |
+| 5 | FN | F-keys and media | MO(5) on layer 1 |
+| 6 | L6 | Spare | |
 
-### Layer 2 (Navigation)
-Arrow keys, home/end, page up/down, and number row access.
+### Display
+The left display shows a blues cat above the layer name. The layer's symbols appear in the lenses, and a strip shows HOLD or LOCK. The cat nods while you type, sings on Caps Lock or Shift, falls asleep after 20 seconds idle, and the display turns off after a minute. The drawing code is in `blues_cat.c`, and the timings are in `keymap.c` and `config.h`.
 
-### Layer 3 (RGB Control)
-RGB matrix controls:
-- Toggle, mode cycling
-- Hue, saturation, value adjustment
-- Animation speed control
+### Layer Colours
+The LEDs change colour with the active layer, while the effect you chose in VIA keeps running:
 
-### Layer 4 (Utilities)
-Additional utility functions and reserved keys.
+| Layer | Colour |
+|-------|--------|
+| 0 | Blue |
+| 1 | Teal |
+| 2 | Amber |
+| 3 | Red |
+| 4 | Green |
+| 5 | Purple |
+| 6 | White |
+
+Rainbow effects are narrowed to shades of the layer's colour. Digital Rain (always green) and Flower Blooming (partly) use fixed colours, so they don't show the layer reliably. A colour picked in VIA lasts until the next layer change. To change the colours, edit `layer_themes` in `lily58_pro/keymaps/frogger_rgb_via/keymap.c`.
 
 ## VIA Support
 
@@ -126,7 +138,7 @@ The `frogger_rgb_via` keymap is fully compatible with [VIA](https://www.caniusev
 3. Load the keyboard (should auto-detect)
 4. Customize keys in real-time without reflashing
 
-**Note**: VIA builds disable OLED support to conserve memory for the dynamic keymap functionality.
+**Note**: Flashing a build made on a different day resets the keys and macros to the built-in ones. Save your layout in VIA first if you have changed it there.
 
 ## RGB Matrix
 
