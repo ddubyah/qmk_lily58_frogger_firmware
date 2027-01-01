@@ -3,7 +3,8 @@
 
 #include QMK_KEYBOARD_H
 #include "print.h"
-#include "blues_cat.h"
+#include "display.h"
+#include "theme.h"
 
 // QMK Trainer CLI Commands
 #define CMD_GET_LED_MAP    0x01  // Return matrix_co mapping
@@ -127,9 +128,20 @@ static const char default_macros[] =
 
 static bool restore_macros = false;
 
+// VIA resets its stored keys and macros when the build date changes, which would
+// lose VIA edits whenever a different theme is flashed. Remember the keymap
+// version instead, and reset only when that changes.
+#define KEYMAP_ID (0x46520000UL | KEYMAP_VERSION) // "FR", to spot firmware without this check
+
 // Runs just before VIA checks its storage and loads the defaults
 void via_init_kb(void) {
-    restore_macros = !via_eeprom_is_valid();
+    uint32_t stored = eeconfig_read_user();
+    if (stored == KEYMAP_ID) {
+        via_eeprom_set_valid(true);
+    } else if (stored >> 16 == KEYMAP_ID >> 16) {
+        via_eeprom_set_valid(false);
+    }
+    restore_macros = !eeconfig_is_enabled();
 }
 
 // Console-based trainer commands
@@ -137,6 +149,7 @@ void keyboard_post_init_user(void) {
     if (restore_macros) {
         dynamic_keymap_macro_set_buffer(0, sizeof(default_macros), (uint8_t *)default_macros);
     }
+    eeconfig_update_user(KEYMAP_ID);
 
     // Enable debug and console output
     debug_enable = true;
@@ -299,26 +312,11 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
     return false;
 }
 
-// Layer colour themes
+// Layer colours
 //
-// Each layer has its own base colour. The selected effect, speed and brightness
-// are left alone, so reactive effects keep flowing in the active layer's colour.
-// Hue and saturation are 0-255. Keep hues at least 2 * THEME_HUE_SPREAD apart.
-typedef struct {
-    uint8_t hue;
-    uint8_t sat;
-} layer_theme_t;
-
-static const layer_theme_t layer_themes[] = {
-    [0] = {170, 255}, // Letters: blue
-    [1] = {128, 255}, // Space layer: teal
-    [2] = {30, 255},  // Symbols: amber
-    [3] = {0, 255},   // More symbols: red
-    [4] = {85, 255},  // Numbers: green
-    [5] = {200, 255}, // F-keys and media: purple
-    [6] = {0, 0},     // Spare: white
-};
-_Static_assert(ARRAY_SIZE(layer_themes) == DYNAMIC_KEYMAP_LAYER_COUNT, "Every layer needs a colour theme");
+// Each layer has its own base colour, set by the theme. The selected effect,
+// speed and brightness are left alone, so reactive effects keep flowing in the
+// active layer's colour.
 
 // How far rainbow effects may drift either side of the layer's hue
 #define THEME_HUE_SPREAD 12
@@ -339,10 +337,10 @@ void housekeeping_task_user(void) {
     }
 
     uint8_t layer = get_highest_layer(layer_state | default_layer_state);
-    if (layer == themed_layer || layer >= ARRAY_SIZE(layer_themes)) return;
+    if (layer == themed_layer || layer >= DYNAMIC_KEYMAP_LAYER_COUNT) return;
 
     // noeeprom: layer changes are frequent and must not wear the flash
-    rgb_matrix_sethsv_noeeprom(layer_themes[layer].hue, layer_themes[layer].sat, rgb_matrix_get_val());
+    rgb_matrix_sethsv_noeeprom(theme_layer_colours[layer].hue, theme_layer_colours[layer].sat, rgb_matrix_get_val());
     themed_layer = layer;
 }
 
@@ -389,36 +387,49 @@ rgb_t rgb_matrix_hsv_to_rgb(hsv_t hsv) {
 }
 
 #ifdef OLED_ENABLE
-#define CAT_FRAME_MS 50
-#define CAT_SLEEP_MS 20000
+#define FRAME_MS 50
+#define IDLE_MS 20000
 
-static void draw_cat(void) {
-    static uint8_t  frame[BLUES_CAT_BYTES];
-    static uint32_t drawn_at = 0;
-    static bool     drawn    = false;
+static void draw_display(void) {
+    static uint8_t  frame[DISPLAY_BYTES];
+    static uint32_t started_at = 0;
+    static uint32_t drawn_at   = 0;
+    static bool     drawn      = false;
+    static bool     splash     = true;
 
+    uint32_t now  = timer_read32();
     uint32_t idle = last_input_activity_elapsed();
     // Any change turns the display back on, so stop just before it times out
     if (idle + 1000 > OLED_TIMEOUT) return;
 
-    if (!drawn || timer_elapsed32(drawn_at) >= CAT_FRAME_MS) {
-        uint8_t     mods  = get_mods() | get_oneshot_mods();
-        uint8_t     layer = get_highest_layer(layer_state | default_layer_state);
-        blues_cat_t cat   = {
-            .now    = timer_read32(),
-            .layer  = layer,
-            .wpm    = get_current_wpm(),
-            .locked = !(held_layers & ((layer_state_t)1 << layer)),
-            .caps   = host_keyboard_led_state().caps_lock,
-            .typing = idle < 1000,
-            .asleep = idle >= CAT_SLEEP_MS,
-            .shift  = mods & MOD_MASK_SHIFT,
-            .ctrl   = mods & MOD_MASK_CTRL,
-            .alt    = mods & MOD_MASK_ALT,
-            .cmd    = mods & MOD_MASK_GUI,
-        };
-        blues_cat_draw(frame, &cat);
-        drawn_at = timer_read32();
+    if (!drawn) started_at = now;
+    if (!drawn || now - drawn_at >= FRAME_MS) {
+        uint32_t running = now - started_at;
+        if (running >= theme_splash_ms || idle < running) splash = false;
+
+        display_begin(frame);
+        if (splash) {
+            theme_draw_splash(running);
+        } else if (idle >= IDLE_MS) {
+            theme_draw_idle(idle - IDLE_MS);
+        } else {
+            uint8_t         mods  = get_mods() | get_oneshot_mods();
+            uint8_t         layer = get_highest_layer(layer_state | default_layer_state);
+            display_state_t state = {
+                .now    = now,
+                .layer  = layer,
+                .wpm    = get_current_wpm(),
+                .locked = !(held_layers & ((layer_state_t)1 << layer)),
+                .caps   = host_keyboard_led_state().caps_lock,
+                .typing = idle < 1000,
+                .shift  = mods & MOD_MASK_SHIFT,
+                .ctrl   = mods & MOD_MASK_CTRL,
+                .alt    = mods & MOD_MASK_ALT,
+                .cmd    = mods & MOD_MASK_GUI,
+            };
+            display_draw_active(&state);
+        }
+        drawn_at = now;
         drawn    = true;
     }
     // Write on every pass, as the shared Mechboards code also prints to the
@@ -433,13 +444,13 @@ bool oled_task_user(void) {
 
     if (oled_text_active) {
         static uint32_t written_at = 0;
-        if (timer_elapsed32(written_at) >= CAT_FRAME_MS) {
+        if (timer_elapsed32(written_at) >= FRAME_MS) {
             written_at = timer_read32();
             oled_clear();
             oled_write(oled_buffer, false);
         }
     } else {
-        draw_cat();
+        draw_display();
     }
     return false;
 }

@@ -1,56 +1,86 @@
 #!/bin/bash
 # Build script for lily58 frogger firmware
-# Compiles firmware and copies UF2 files to local .build folder
+#
+#   ./build.sh                Build the default theme (blue_lou)
+#   ./build.sh <theme>        Build one theme, such as blue_lou
+#   ./build.sh all            Build every theme
+#   ./build.sh <keymap>       Build another keymap, such as default
+#
+# UF2 files are copied to the local .build folder
 
 set -e
 
-KEYMAP=${1:-frogger_rgb_via}
-PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
-QMK_HOME=$(qmk config user.qmk_home | cut -d'=' -f2)
+THEMED_KEYMAP=frogger_rgb_via
+DEFAULT_THEME=blue_lou
 
-echo "🔨 Building lily58 frogger firmware..."
-echo "  Keymap: $KEYMAP"
-echo "  Target: RP2040 (UF2)"
+PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
+KEYMAPS_DIR="$PROJECT_DIR/lily58_pro/keymaps"
+THEMES_DIR="$KEYMAPS_DIR/$THEMED_KEYMAP/themes"
+# Newer QMK CLIs add where the setting came from, as in "/path (config)"
+QMK_HOME="${QMK_HOME:-$(qmk config user.qmk_home | cut -d'=' -f2 | sed 's/ ([^)]*)$//')}"
+export QMK_HOME
+
+# build <keymap> <output name> [extra qmk compile arguments]
+build() {
+    local keymap=$1 name=$2
+    shift 2
+    local built="$QMK_HOME/lily58_frogger_${keymap}_rp2040_ce.uf2"
+
+    echo "🔧 Compiling $name..."
+    rm -f "$built"
+    qmk compile -kb lily58/frogger -km "$keymap" -e CONVERT_TO=rp2040_ce "$@"
+    if [ ! -f "$built" ]; then
+        echo "❌ UF2 file not found: $built"
+        exit 1
+    fi
+    mkdir -p "$PROJECT_DIR/.build"
+    cp "$built" "$PROJECT_DIR/.build/$name.uf2"
+    BUILT_FILES+=("$name.uf2")
+}
+
+build_theme() {
+    build "$THEMED_KEYMAP" "$1" -e THEME="$1"
+}
+
+themes() {
+    local theme
+    for theme in "$THEMES_DIR"/*/theme.c; do
+        basename "$(dirname "$theme")"
+    done
+}
+
+TARGET=${1:-$DEFAULT_THEME}
+[ "$TARGET" = "$THEMED_KEYMAP" ] && TARGET=$DEFAULT_THEME
+BUILT_FILES=()
+
+if [ "$TARGET" != all ] && [ ! -f "$THEMES_DIR/$TARGET/theme.c" ] && [ ! -f "$KEYMAPS_DIR/$TARGET/keymap.c" ]; then
+    echo "❌ No theme or keymap called '$TARGET'"
+    echo "Themes:"
+    themes | sed 's/^/  - /'
+    echo "Keymaps:"
+    ls -1 "$KEYMAPS_DIR" | sed 's/^/  - /'
+    exit 1
+fi
 
 # Ensure setup has been run
 if [ ! -L "$QMK_HOME/keyboards/lily58/frogger" ]; then
     echo "⚠️  Symlink not found. Running setup first..."
-    ./setup.sh
+    "$PROJECT_DIR/setup.sh"
 fi
 
-# Validate keymap exists
-if [ ! -d "$PROJECT_DIR/lily58_pro/keymaps/$KEYMAP" ]; then
-    echo "❌ Keymap '$KEYMAP' not found in lily58_pro/keymaps/"
-    echo "Available keymaps:"
-    ls -1 "$PROJECT_DIR/lily58_pro/keymaps/" | sed 's/^/  - /'
-    exit 1
-fi
-
-# Build firmware for RP2040
-echo "🔧 Compiling firmware..."
-qmk compile -kb lily58/frogger -km "$KEYMAP" -e CONVERT_TO=rp2040_ce
-
-if [ $? -eq 0 ]; then
-    # Copy UF2 files to local build folder
-    echo "📦 Copying firmware to .build/"
-    mkdir -p "$PROJECT_DIR/.build"
-
-    # Find and copy the UF2 file
-    UF2_FILE=$(find "$QMK_HOME" -name "*.uf2" -newer "$PROJECT_DIR/.build" 2>/dev/null | head -1)
-    if [ -n "$UF2_FILE" ]; then
-        cp "$UF2_FILE" "$PROJECT_DIR/.build/"
-        echo "✓ Build complete!"
-        echo "  Firmware: $(basename "$UF2_FILE")"
-        echo "  Location: $PROJECT_DIR/.build/$(basename "$UF2_FILE")"
-        echo ""
-        echo "🔌 To flash:"
-        echo "  1. Put keyboard in bootloader mode"
-        echo "  2. Drag & drop UF2 file to RPI-RP2 drive"
-    else
-        echo "⚠️  UF2 file not found in QMK build directory"
-        echo "Check QMK build output above for errors"
-    fi
+if [ "$TARGET" = all ]; then
+    for theme in $(themes); do
+        build_theme "$theme"
+    done
+elif [ -f "$THEMES_DIR/$TARGET/theme.c" ]; then
+    build_theme "$TARGET"
 else
-    echo "❌ Build failed. Check QMK output above for errors."
-    exit 1
+    build "$TARGET" "$TARGET"
 fi
+
+echo "✓ Build complete! In $PROJECT_DIR/.build:"
+printf '  %s\n' "${BUILT_FILES[@]}"
+echo ""
+echo "🔌 To flash:"
+echo "  1. Put keyboard in bootloader mode"
+echo "  2. Drag & drop one UF2 file to the RPI-RP2 drive"

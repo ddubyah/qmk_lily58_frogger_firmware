@@ -5,7 +5,8 @@
 set -e
 
 # Detect QMK home from config
-QMK_HOME=$(qmk config user.qmk_home | cut -d'=' -f2)
+# Newer QMK CLIs add where the setting came from, as in "/path (config)"
+QMK_HOME="${QMK_HOME:-$(qmk config user.qmk_home | cut -d'=' -f2 | sed 's/ ([^)]*)$//')}"
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # Validate QMK home exists
@@ -34,4 +35,4 @@ echo "✓ Setup complete!"
 echo "  QMK Home: $QMK_HOME"
 echo "  Symlink: $QMK_HOME/keyboards/lily58/frogger → $PROJECT_DIR/lily58_pro"
 echo ""
-echo "Now you can build with: ./build.sh [keymap]"
+echo "Now you can build with: ./build.sh [theme|all|keymap]"

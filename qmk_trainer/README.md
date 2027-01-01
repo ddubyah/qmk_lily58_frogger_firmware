@@ -43,9 +43,9 @@ pip install -e .
 
 The trainer requires custom firmware with VIA trainer commands. Flash the provided firmware:
 
-1. Build firmware: `./build.sh frogger_rgb_via`
+1. Build firmware: `./build.sh blue_lou`
 2. Put keyboard in bootloader mode
-3. Flash: drag `.build/lily58_frogger_frogger_rgb_via_rp2040_ce.uf2` to RPI-RP2 drive
+3. Flash: drag `.build/blue_lou.uf2` to RPI-RP2 drive
 
 ## Quick Start
 

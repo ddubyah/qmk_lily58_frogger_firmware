@@ -4,7 +4,8 @@
 
 set -e
 
-QMK_HOME=$(qmk config user.qmk_home | cut -d'=' -f2)
+# Newer QMK CLIs add where the setting came from, as in "/path (config)"
+QMK_HOME="${QMK_HOME:-$(qmk config user.qmk_home | cut -d'=' -f2 | sed 's/ ([^)]*)$//')}"
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 echo "🧹 Cleaning up..."

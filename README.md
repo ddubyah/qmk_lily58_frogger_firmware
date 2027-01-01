@@ -9,7 +9,8 @@ A clean, standalone QMK firmware project for the Lily58 split keyboard with cust
 - **RP2040 Support**: Optimized for RP2040-based controllers with UF2 drag-and-drop flashing
 - **VIA Compatible**: frogger_rgb_via keymap supports real-time key remapping via VIA software
 - **RGB Matrix**: 74 RGB LEDs with customizable animations and effects
-- **OLED Support**: A blues cat shows the active layer, modifiers and typing speed
+- **OLED Support**: A character shows the active layer, modifiers and typing speed
+- **Themes**: Swap the character, splash screen and layer colours with one build option
 - **Encoder Support**: Rotary encoder functionality built-in
 
 ## Available Keymaps
@@ -34,9 +35,10 @@ A clean, standalone QMK firmware project for the Lily58 split keyboard with cust
 
 2. **Build firmware:**
    ```bash
-   ./build.sh                     # Builds frogger_rgb_via (default)
-   ./build.sh frogger_rgb_via     # VIA-compatible version
-   ./build.sh default             # Standard keymap
+   ./build.sh                     # Blue Lou 58 (default theme)
+   ./build.sh blue_lou            # One theme by name
+   ./build.sh all                 # Every theme
+   ./build.sh default             # Standard keymap, no themes
    ```
 
 3. **Flash firmware:**
@@ -51,6 +53,7 @@ qmk_lily_frogger_firmware/
 ├── lily58_pro/              # Custom keyboard definition
 │   ├── keymaps/
 │   │   ├── frogger_rgb_via/ # VIA-compatible keymap
+│   │   │   └── themes/      # One folder per character
 │   │   └── default/         # Standard keymap
 │   ├── keyboard.json        # Hardware configuration
 │   ├── pro.c               # Board-specific code
@@ -94,7 +97,7 @@ The project uses a clean separation between your custom firmware and the QMK sou
 ### Scripts
 
 - **`./setup.sh`**: Creates symlink from QMK to your project directory
-- **`./build.sh [keymap]`**: Compiles firmware for specified keymap (defaults to frogger_rgb_via)
+- **`./build.sh [theme|all|keymap]`**: Compiles one theme, every theme, or another keymap (defaults to the `blue_lou` theme)
 - **`./clean.sh`**: Removes symlinks and build artifacts
 
 ## Layer Layout (frogger_rgb_via)
@@ -112,7 +115,20 @@ The built-in keymap and macros match `via-keymaps/lily58.frogger.layout.json`. T
 | 6 | L6 | Spare | |
 
 ### Display
-The left display shows a blues cat above the layer name. The layer's symbols appear in the lenses, and a strip shows HOLD or LOCK. The cat nods while you type, sings on Caps Lock or Shift, falls asleep after 20 seconds idle, and the display turns off after a minute. The drawing code is in `blues_cat.c`, and the timings are in `keymap.c` and `config.h`.
+The left display shows the theme's character above the layer name. The layer's symbols appear in the lenses, and a strip shows HOLD, LOCK or CAPS. After 20 seconds idle the character takes over the whole screen, and the display turns off after two minutes. The timings are in `keymap.c` and `config.h`.
+
+### Themes
+Every theme shares the same keys, macros and layer information. A theme changes only the character, splash screen, idle scene and layer colours, and lives in `lily58_pro/keymaps/frogger_rgb_via/themes/`.
+
+| Theme | Character |
+|-------|-----------|
+| `blue_lou` | Blue Lou 58, a blues cat in a hat and dark glasses. He nods while you type, sings on Shift, plays harmonica on Caps Lock, and takes the stage when idle. |
+
+To add one:
+
+1. Copy `themes/blue_lou/` to `themes/your_theme/`
+2. Edit `theme.c`. The art is rows of text, where `#` is a lit pixel, and `theme.h` lists the functions a theme provides
+3. Run `./build.sh your_theme` and flash `.build/your_theme.uf2`
 
 ### Layer Colours
 The LEDs change colour with the active layer, while the effect you chose in VIA keeps running:
@@ -127,7 +143,7 @@ The LEDs change colour with the active layer, while the effect you chose in VIA 
 | 5 | Purple |
 | 6 | White |
 
-Rainbow effects are narrowed to shades of the layer's colour. Digital Rain (always green) and Flower Blooming (partly) use fixed colours, so they don't show the layer reliably. A colour picked in VIA lasts until the next layer change. To change the colours, edit `layer_themes` in `lily58_pro/keymaps/frogger_rgb_via/keymap.c`.
+Rainbow effects are narrowed to shades of the layer's colour. Digital Rain (always green) and Flower Blooming (partly) use fixed colours, so they don't show the layer reliably. A colour picked in VIA lasts until the next layer change. The colours belong to the theme. To change them, edit `theme_layer_colours` in its `theme.c`.
 
 ## VIA Support
 
@@ -138,7 +154,7 @@ The `frogger_rgb_via` keymap is fully compatible with [VIA](https://www.caniusev
 3. Load the keyboard (should auto-detect)
 4. Customize keys in real-time without reflashing
 
-**Note**: Flashing a build made on a different day resets the keys and macros to the built-in ones. Save your layout in VIA first if you have changed it there.
+**Note**: Keys and macros changed in VIA are kept when you flash another theme or a newer build. They are replaced by the built-in ones only when `KEYMAP_VERSION` in `config.h` changes, or when coming from firmware older than the themes, so save your layout in VIA first in those cases.
 
 ## RGB Matrix
 
