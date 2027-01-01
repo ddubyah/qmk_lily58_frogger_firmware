@@ -251,6 +251,95 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
     return false;
 }
 
+// Layer colour themes
+//
+// Each layer has its own base colour. The selected effect, speed and brightness
+// are left alone, so reactive effects keep flowing in the active layer's colour.
+// Hue and saturation are 0-255. Keep hues at least 2 * THEME_HUE_SPREAD apart.
+typedef struct {
+    uint8_t hue;
+    uint8_t sat;
+} layer_theme_t;
+
+static const layer_theme_t layer_themes[] = {
+    [0] = {170, 255}, // Letters: blue
+    [1] = {128, 255}, // Space layer: teal
+    [2] = {30, 255},  // Symbols: amber
+    [3] = {0, 255},   // More symbols: red
+    [4] = {85, 255},  // Numbers: green
+    [5] = {200, 255}, // F-keys and media: purple
+    [6] = {0, 0},     // Spare: white
+};
+_Static_assert(ARRAY_SIZE(layer_themes) == DYNAMIC_KEYMAP_LAYER_COUNT, "Every layer needs a colour theme");
+
+// How far rainbow effects may drift either side of the layer's hue
+#define THEME_HUE_SPREAD 12
+
+#define NO_THEME 0xFF
+static uint8_t themed_layer = NO_THEME; // Layer whose colour is currently showing
+
+// Polling, rather than using the layer callbacks, also covers default layer
+// changes, lights being switched back on, and the end of trainer mode.
+void housekeeping_task_user(void) {
+    // The other half receives its colour over the split link
+    if (!is_keyboard_master()) return;
+
+    // QMK ignores colour changes while the lights are off
+    if (trainer_active || !rgb_matrix_is_enabled()) {
+        themed_layer = NO_THEME;
+        return;
+    }
+
+    uint8_t layer = get_highest_layer(layer_state | default_layer_state);
+    if (layer == themed_layer || layer >= ARRAY_SIZE(layer_themes)) return;
+
+    // noeeprom: layer changes are frequent and must not wear the flash
+    rgb_matrix_sethsv_noeeprom(layer_themes[layer].hue, layer_themes[layer].sat, rgb_matrix_get_val());
+    themed_layer = layer;
+}
+
+// Effects that already stay close to the base hue, or that rely on a hue shift
+// to make a key press stand out
+static bool effect_follows_base_hue(uint8_t mode) {
+    switch (mode) {
+#ifdef ENABLE_RGB_MATRIX_SOLID_REACTIVE
+        case RGB_MATRIX_SOLID_REACTIVE:
+#endif
+#ifdef ENABLE_RGB_MATRIX_SOLID_REACTIVE_NEXUS
+        case RGB_MATRIX_SOLID_REACTIVE_NEXUS:
+#endif
+#ifdef ENABLE_RGB_MATRIX_SOLID_REACTIVE_MULTINEXUS
+        case RGB_MATRIX_SOLID_REACTIVE_MULTINEXUS:
+#endif
+#ifdef ENABLE_RGB_MATRIX_HUE_BREATHING
+        case RGB_MATRIX_HUE_BREATHING:
+#endif
+#ifdef ENABLE_RGB_MATRIX_HUE_PENDULUM
+        case RGB_MATRIX_HUE_PENDULUM:
+#endif
+#ifdef ENABLE_RGB_MATRIX_HUE_WAVE
+        case RGB_MATRIX_HUE_WAVE:
+#endif
+            return true;
+        default:
+            return false;
+    }
+}
+
+// Overrides QMK's weak hook, which effects use to turn hues into LED colours.
+// Rainbow effects sweep the whole colour wheel, which would hide the layer's
+// colour, so fold that sweep into a narrow band around it. The fold is a
+// triangle wave, so the animation has no visible jump as the hue wraps.
+rgb_t rgb_matrix_hsv_to_rgb(hsv_t hsv) {
+    if (!effect_follows_base_hue(rgb_matrix_get_mode())) {
+        uint8_t base   = rgb_matrix_get_hue();
+        uint8_t offset = hsv.h - base;
+        int16_t swing  = offset < 64 ? offset : offset < 192 ? 128 - offset : offset - 256; // -64 to 64
+        hsv.h          = base + swing * THEME_HUE_SPREAD / 64;
+    }
+    return hsv_to_rgb(hsv);
+}
+
 #ifdef OLED_ENABLE
 // OLED Display Handler
 bool oled_task_user(void) {

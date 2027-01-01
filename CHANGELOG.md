@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Unreleased]
+
+### Added
+- LED colour theme per layer. The chosen effect, speed and brightness are kept, and rainbow effects are narrowed to shades of the layer's colour. Edit `layer_themes` in `frogger_rgb_via/keymap.c` to change the colours.
+
 ## [1.0.1] - 2025-01-27
 
 ### Added

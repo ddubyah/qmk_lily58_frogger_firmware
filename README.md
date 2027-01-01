@@ -117,6 +117,21 @@ RGB matrix controls:
 ### Layer 4 (Utilities)
 Additional utility functions and reserved keys.
 
+### Layer Colours
+The LEDs change colour with the active layer, while the effect you chose in VIA keeps running:
+
+| Layer | Colour |
+|-------|--------|
+| 0 | Blue |
+| 1 | Teal |
+| 2 | Amber |
+| 3 | Red |
+| 4 | Green |
+| 5 | Purple |
+| 6 | White |
+
+Rainbow effects are narrowed to shades of the layer's colour. Digital Rain (always green) and Flower Blooming (partly) use fixed colours, so they don't show the layer reliably. A colour picked in VIA lasts until the next layer change. To change the colours, edit `layer_themes` in `lily58_pro/keymaps/frogger_rgb_via/keymap.c`.
+
 ## VIA Support
 
 The `frogger_rgb_via` keymap is fully compatible with [VIA](https://www.caniusevia.com/):
