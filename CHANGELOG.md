@@ -16,6 +16,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The display turns off after 60 seconds idle instead of 30.
 - The right display shows the standard Mechboards speed and RGB screen.
 
+### Fixed
+- Layer 3 could be locked but not left. Its exit key was `TG(0)`, which only toggles layer 0, and is now `TO(0)`.
+
 ## [1.0.1] - 2025-01-27
 
 ### Added

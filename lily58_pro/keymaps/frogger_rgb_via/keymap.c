@@ -71,7 +71,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     _______,    _______,    _______,    _______,    _______,    _______,                            XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,
     _______,    S(KC_3),    S(KC_4),    KC_EQL,     S(KC_EQL),  KC_TAB,                             XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,
     _______,    S(KC_6),    S(KC_GRV),  S(KC_BSLS), S(KC_5),    KC_BSLS,                            XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,
-    _______,    S(KC_RBRC), KC_RBRC,    S(KC_0),    S(KC_DOT),  KC_GRV,     TG(0),      XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,
+    _______,    S(KC_RBRC), KC_RBRC,    S(KC_0),    S(KC_DOT),  KC_GRV,     TO(0),      XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,    XXXXXXX,
                                         _______,    _______,    _______,    _______,    _______,    MO(4),      _______,    _______
   ),
 
