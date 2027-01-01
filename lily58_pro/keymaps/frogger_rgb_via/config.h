@@ -16,7 +16,9 @@
 
 // OLED configuration for trainer mode
 #ifdef OLED_ENABLE
-#define OLED_TIMEOUT 30000
+#define OLED_TIMEOUT 60000
+// Draw on every pass so text from the shared Mechboards code never shows
+#define OLED_UPDATE_INTERVAL 0
 #define OLED_BRIGHTNESS 128
 #endif
 
