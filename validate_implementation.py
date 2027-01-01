@@ -162,14 +162,14 @@ def validate_firmware():
     print("Testing firmware build...")
     
     try:
-        firmware_path = Path(".build/lily58_frogger_frogger_rgb_via_rp2040_ce.uf2")
+        firmware_path = Path(".build/blue_lou.uf2")
         
         if firmware_path.exists():
             size = firmware_path.stat().st_size
             print(f"✓ Firmware built successfully ({size} bytes)")
             return True
         else:
-            print("⚠ Firmware not built (run ./build.sh frogger_rgb_via)")
+            print("⚠ Firmware not built (run ./build.sh blue_lou)")
             return False
     except Exception as e:
         print(f"✗ Firmware validation error: {e}")

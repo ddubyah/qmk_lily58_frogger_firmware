@@ -7,13 +7,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Added
-- LED colour theme per layer. The chosen effect, speed and brightness are kept, and rainbow effects are narrowed to shades of the layer's colour. Edit `layer_themes` in `frogger_rgb_via/keymap.c` to change the colours.
+- LED colour theme per layer. The chosen effect, speed and brightness are kept, and rainbow effects are narrowed to shades of the layer's colour. Edit `theme_layer_colours` in the theme to change the colours.
+- Themes: the character, splash screen, idle scene and layer colours are in `frogger_rgb_via/themes/<name>/`. Build one with `./build.sh <name>` or all with `./build.sh all`.
+- Blue Lou 58 theme, with a splash screen at power-on, a harmonica on Caps Lock and a full-figure idle scene.
 - Blues cat on the left display, showing the active layer, held or locked state, modifiers, Caps Lock and typing speed.
 - Default VIA macros, restored whenever VIA resets its storage.
 
 ### Changed
 - The default `frogger_rgb_via` keymap now matches `via-keymaps/lily58.frogger.layout.json`.
-- The display turns off after 60 seconds idle instead of 30.
+- The display turns off after two minutes idle instead of 30 seconds.
+- Keys and macros changed in VIA now survive flashing another build. Raise `KEYMAP_VERSION` to load new built-in ones.
+- `build.sh` names its output after the theme, such as `.build/blue_lou.uf2`.
 - The right display shows the standard Mechboards speed and RGB screen.
 
 ### Fixed

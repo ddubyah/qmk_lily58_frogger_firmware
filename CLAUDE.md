@@ -13,10 +13,10 @@ This is a clean, standalone QMK firmware project for the Lily58 split keyboard w
 - **Clean setup**: `./clean.sh` - Removes symlinks and build artifacts
 
 ### Build Commands
-- **Build default keymap**: `./build.sh` (defaults to frogger_rgb_via)
-- **Build specific keymap**: `./build.sh [keymap_name]`
-- **Build frogger_rgb_via**: `./build.sh frogger_rgb_via` (VIA-compatible)
-- **Build default**: `./build.sh default` (basic keymap)
+- **Build default theme**: `./build.sh` (the frogger_rgb_via keymap with the blue_lou theme)
+- **Build one theme**: `./build.sh [theme_name]`
+- **Build every theme**: `./build.sh all`
+- **Build default keymap**: `./build.sh default` (basic, no themes)
 
 ### QMK Commands (if needed)
 - **Manual compile**: `qmk compile -kb lily58/frogger -km frogger_rgb_via -e CONVERT_TO=rp2040_ce`
@@ -78,6 +78,8 @@ qmk_lily_frogger_firmware/
 ### Keymap Development
 - **Primary keymap**: `frogger_rgb_via` (VIA-compatible, RGB matrix, 5 layers)
 - **Testing keymap**: `default` (basic functionality)
+- **Themes**: Characters, splash screens and layer colours live in `frogger_rgb_via/themes/<name>/theme.c`; `theme.h` lists what each provides. Keep keys, macros and layer labels out of themes
+- **Changing built-in keys or macros**: Raise `KEYMAP_VERSION` in the keymap's `config.h`, or keyboards keep their stored VIA keys
 - **Add new keymaps**: Create folder in `lily58_pro/keymaps/your_keymap/`
 
 ### Hardware Configuration
@@ -107,7 +109,7 @@ qmk_lily_frogger_firmware/
 
 ### Making Changes
 1. Edit files in `lily58_pro/keymaps/[keymap]/`
-2. Run `./build.sh [keymap]` to test
+2. Run `./build.sh [theme]` to test
 3. Flash `.build/*.uf2` to hardware
 4. Commit changes to this repository (not QMK)
 
